@@ -80,6 +80,24 @@ internal object ProviderRepository {
     suspend fun providerByModelId(modelId: String): ProviderSetting? =
         dao().providerByModelId(modelId)?.toDomain()
 
+    /**
+     * Import an OpenCode provider configuration and persist it as a regular Eta provider.
+     * API credentials remain in Eta's existing credential storage path.
+     */
+    suspend fun importOpenCodeProvider(
+        configJson: String,
+        apiKeyOverride: String? = null,
+        endpointMode: String = io.github.mangi.eta.data.model.OpenAiEndpointMode.RESPONSES,
+    ): Pair<ProviderSetting, List<String>> {
+        val imported = io.github.mangi.eta.data.provider.OpenCodeConfigImporter.parse(
+            source = configJson,
+            apiKeyOverride = apiKeyOverride,
+            endpointMode = endpointMode,
+        )
+        val saved = addProvider(imported.provider)
+        return saved to imported.warnings
+    }
+
     suspend fun addProvider(provider: ProviderSetting): ProviderSetting {
         val added = mutationMutex.withLock {
             val nextOrder = (allProviders().maxOfOrNull { it.sortOrder } ?: -1) + 1
