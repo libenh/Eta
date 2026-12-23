@@ -48,13 +48,8 @@ class OpenCodeConfigImporterTest {
         assertEquals(1_050_000, provider.models.single().contextWindow)
         assertEquals(128_000, provider.models.single().maxOutputTokens)
         assertEquals(
-            listOf(
-                ReasoningEffort.LOW,
-                ReasoningEffort.MEDIUM,
-                ReasoningEffort.HIGH,
-                ReasoningEffort.XHIGH,
-                ReasoningEffort.MAX,
-            ),
+            listOf(ReasoningEffort.LOW, ReasoningEffort.MEDIUM, ReasoningEffort.HIGH,
+                ReasoningEffort.XHIGH, ReasoningEffort.MAX),
             provider.models.single().reasoningCapabilities?.supportedEfforts,
         )
         assertTrue(result.warnings.any { "API Key" in it })
@@ -77,5 +72,26 @@ class OpenCodeConfigImporterTest {
             endpointMode = OpenAiEndpointMode.CHAT_COMPLETIONS,
         )
         assertEquals(OpenAiEndpointMode.CHAT_COMPLETIONS, result.provider.endpointMode)
+    }
+
+    @Test
+    fun importsEveryConfiguredModelInStableOrder() {
+        val result = OpenCodeConfigImporter.parse(
+            """
+            {
+              "provider": {
+                "openai": {
+                  "options": { "baseURL": "https://example.com/v1" },
+                  "models": {
+                    "first": { "name": "First", "limit": { "context": 1000, "output": 100 } },
+                    "second": { "name": "Second", "limit": { "context": 2000, "output": 200 } }
+                  }
+                }
+              }
+            }
+            """.trimIndent(),
+        )
+        assertEquals(listOf("first", "second"), result.provider.models.map { it.modelId })
+        assertEquals(listOf(0, 1), result.provider.models.map { it.sortOrder })
     }
 }
